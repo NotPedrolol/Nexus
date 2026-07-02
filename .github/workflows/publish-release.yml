@@ -1,0 +1,35 @@
+name: Publish installers to Release
+
+on:
+  workflow_run:
+    workflows: ["CI — Build installers"]
+    types: [completed]
+
+jobs:
+  publish:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: deb-packages
+          path: deb-packages
+        continue-on-error: true
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-installers
+          path: windows-installers
+        continue-on-error: true
+
+      - name: Create GitHub Release and upload artifacts
+        uses: ncipollo/release-action@v1
+        with:
+          tag: installers-${{ github.event.workflow_run.id }}
+          name: Installers ${{ github.event.workflow_run.id }}
+          body: Build artifacts from workflow run ${{ github.event.workflow_run.id }}
+          files: |
+            deb-packages/*.deb
+            windows-installers/**/*
